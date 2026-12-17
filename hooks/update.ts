@@ -20,7 +20,16 @@ export function isNewer(a: string, b: string): boolean {
   return at >= 0 && x[at]! > y[at]!
 }
 
-const versionIn = (json: string): string => {
+/**
+ * True when Thrift came from another marketplace, such as Anthropic's directory. That one brings its
+ * own updates, so Thrift must not look on GitHub or run the updater. Installs sit in cache/<marketplace>/thrift/.
+ */
+export function isUpdatedElsewhere(root: string): boolean {
+  const marketplace = /\/cache\/([^/]+)\/thrift(\/|$)/.exec(root.replace(/\\/g, '/'))?.[1]
+  return marketplace !== undefined && marketplace !== 'thrift'
+}
+
+const versionIn =(json: string): string => {
   const version = (JSON.parse(json) as { version?: unknown }).version
   return typeof version === 'string' && VERSION.test(version) ? version : ''
 }

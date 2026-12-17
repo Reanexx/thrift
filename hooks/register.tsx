@@ -4,7 +4,7 @@ import type { EngineInterface, Register, SessionUsage } from 'claude-code'
 import type { Count, Facts, Help, Lang, Level, Limit, Live, Notes, Prefs, Saving, Use } from '../types'
 import { LIMIT, PREVIEW, RULES, canShorten, note, savedByClaude, shorten, toTokens } from './save'
 import { LEVELS, LEVEL_COLORS, LINE, TONES, barSvg, biggest, dollars, dotSvg, itemName, limitOf, percent, pillSvg, savedShare, sizeOf, tokens, unusedServers, words } from './text'
-import { HELP, checkRelease, installRelease } from './update'
+import { HELP, checkRelease, installRelease, isUpdatedElsewhere } from './update'
 
 const DEFAULTS: Prefs = { level: 'balanced', lang: 'en', minimized: false, updates: true }
 const DETAILS = 'thrift-details'
@@ -139,7 +139,7 @@ async function start($: EngineInterface) {
   await findNotes($).catch(() => undefined)
   await measureItems($).catch(() => undefined)
   // Not awaited: a slow network must not hold the chat up.
-  if (saved?.updates !== false) void checkRelease($).catch(() => undefined)
+  if (saved?.updates !== false && !isUpdatedElsewhere($.plugin.root)) void checkRelease($).catch(() => undefined)
 }
 
 /** Each project has its own notes, so one cannot overwrite another's. */
@@ -218,6 +218,7 @@ export const register: Register = on => {
     else if (arg === 'minimize') await choose($, { minimized: !(await read($, prefs)).minimized })
     else if (arg === 'update') {
       const w = words((await read($, prefs)).lang)
+      if (isUpdatedElsewhere($.plugin.root)) return { text: w.updatedElsewhere, isTextDisplayOnly: true }
       const isChecked = await checkRelease($, true).then(() => true, () => false)
       if (!isChecked) return { text: `${w.checkFailed} ${HELP}`, isTextDisplayOnly: true }
       const found = await read($, release)
@@ -606,7 +607,7 @@ export const register: Register = on => {
         <Box flexDirection="row" flexWrap="wrap" gap={1}>
           <Button key="notes" label={w.notes} onPress={() => askForNotes($)} />
           {f.files > 0 && <Button key="clear" label={`${w.clear} (${f.files})`} onPress={clear} />}
-          <Button key="updates" label={p.updates ? w.updatesOn : w.updatesOff} onPress={() => choose($, { updates: !p.updates })} />
+          {!isUpdatedElsewhere($.plugin.root) && <Button key="updates" label={p.updates ? w.updatesOn : w.updatesOff} onPress={() => choose($, { updates: !p.updates })} />}
           <Button key="language" label={w.other} onPress={() => choose($, { lang: p.lang === 'tr' ? 'en' : 'tr' })} />
         </Box>
       </Box>

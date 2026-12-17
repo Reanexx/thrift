@@ -86,6 +86,8 @@ When a new version is out, the panel shows **"A new Thrift is ready"** with an *
 
 Thrift looks for a new version when a chat starts, at most once a day, so a release can take a day to show up. `/thrift update` always asks GitHub right away. GitHub itself can take a few minutes to show a new version.
 
+If you installed Thrift from another marketplace, such as Anthropic's plugin directory, that marketplace brings the updates. Thrift then shows no button and does not look on GitHub.
+
 **By hand**, if the button does not work or you do not want to wait:
 
 In a terminal:
@@ -115,9 +117,10 @@ In the Windows desktop app, run the `$claude = ...` line from above first and wr
 ## Your data
 
 - **No tracking.** Your chats, files and numbers are never sent anywhere by Thrift.
-- **One request a day.** Thrift reads [plugin.json](https://raw.githubusercontent.com/Reanexx/thrift/main/.claude-plugin/plugin.json) from `raw.githubusercontent.com` to see the newest version number. It adds nothing about you or your chat. As with any web request, GitHub can see your IP address.
+- **One request a day**, only if you installed from this GitHub repository. Thrift reads [plugin.json](https://raw.githubusercontent.com/Reanexx/thrift/main/.claude-plugin/plugin.json) from `raw.githubusercontent.com` to see the newest version number. It adds nothing about you or your chat. As with any web request, GitHub can see your IP address.
 - **Turn the check off** with the button in **Details**. It is also off when `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` is set. Typing `/thrift update` still checks in both cases, because you asked.
 - **Saved outputs stay on your computer**, in Claude Code's own folder for chats (normally `.claude/projects`). They can contain secrets if a command printed some. They are deleted after 7 days, the next time a chat starts, or at once with the button in Details.
+- **Handoff notes stay on your computer**, in Claude Code's storage for plugins. They are a short summary of your chat, written only when you ask, and are kept until you press **Use them** or **Dismiss**, or write new ones in the same project.
 
 If a part of Thrift fails, it steps aside and Claude Code goes on as normal with the original text.
 
