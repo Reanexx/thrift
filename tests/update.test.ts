@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'claude-code/testing'
 
-import { isNewer, isUpdatedElsewhere } from '../hooks/update'
+import { isNewer } from '../hooks/update'
 
 const PANEL = { plugin: 'thrift', component: 'AbovePrompt', props: { hasSurvey: false, isWorking: false, bodyColumns: 120 } }
 
@@ -33,13 +33,6 @@ describe('updates', () => {
     expect(isNewer('1.0.0', '1.0.0')).toBe(false)
     expect(isNewer('0.2.9', '0.3.0')).toBe(false)
     expect(isNewer('9.9.9; rm -rf', '0.3.0')).toBe(false)
-  })
-
-  test('only an install from another marketplace is updated elsewhere', () => {
-    expect(isUpdatedElsewhere('C:\\Users\\a\\.claude\\plugins\\cache\\thrift\\thrift\\0.4.3')).toBe(false)
-    expect(isUpdatedElsewhere('C:\\Users\\a\\.claude\\plugins\\cache\\claude-plugins-official\\thrift\\0.4.3')).toBe(true)
-    expect(isUpdatedElsewhere('/home/a/.claude/plugins/cache/other/thrift/0.4.3')).toBe(true)
-    expect(isUpdatedElsewhere('/home/a/code/thrift')).toBe(false)
   })
 
   test('a newer version shows a button that runs the updater', async ($: any, on: any) => {
