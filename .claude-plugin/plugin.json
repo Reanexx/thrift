@@ -1,12 +1,17 @@
 {
   "name": "thrift",
-  "version": "0.3.1",
+  "displayName": "Thrift",
+  "version": "0.4.0",
   "description": "Uses fewer tokens in Claude Code and shows, in plain words above the message box, what your chat costs.",
   "author": { "name": "Reanex", "url": "https://github.com/Reanexx" },
   "homepage": "https://github.com/Reanexx/thrift#readme",
   "repository": "https://github.com/Reanexx/thrift",
   "license": "MIT",
-  "keywords": ["tokens", "cost", "usage", "context", "panel"],
+  "icon": "./assets/logo.png",
+  "documentationUrl": "https://github.com/Reanexx/thrift#readme",
+  "supportUrl": "https://github.com/Reanexx/thrift/issues",
+  "privacyPolicyUrl": "https://github.com/Reanexx/thrift#your-data",
+  "keywords": ["tokens", "token-usage", "save-tokens", "cost", "usage", "usage-limit", "context", "panel"],
   "network": { "hosts": ["raw.githubusercontent.com"] },
   "types": "./types/index.d.ts"
 }

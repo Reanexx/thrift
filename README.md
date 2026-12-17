@@ -2,6 +2,8 @@
 
 Thrift is a Claude Code plugin. It cuts waste out of your chats and shows, above the message box, what each chat uses. You do not need to know what a token is to read it. English and Turkish.
 
+Thrift is an unofficial community plugin. It is not made or endorsed by Anthropic.
+
 ![The Thrift panel](assets/panel.svg)
 
 *A drawing of the panel with example numbers, not a screenshot or a result.*
@@ -12,7 +14,7 @@ Thrift is a Claude Code plugin. It cuts waste out of your chats and shows, above
 
 **It saves**
 
-- **Shortens long command and tool output** before Claude reads it. The start, the end and lines that look like an error or warning stay. The full output is saved, and Claude is told where.
+- **Shortens long command and tool output** before Claude reads it. The start, the end and lines that look like an error or warning stay (an identical line at most three times). The full output is saved, and Claude is told where.
 - **Finds errors in huge output.** Claude Code shows Claude only the first lines of very long output, which can hide an error further down. Thrift shows the errors too.
 - **Gives Claude short working rules** (Balanced and Max): search once, make the smallest change that does the whole job, reply briefly. They take under 500 tokens and are sent once per chat, then again only if you change the level or the chat is compacted.
 
@@ -82,7 +84,7 @@ Click a level, or type a command:
 
 When a new version is out, the panel shows **"A new Thrift is ready"** with an **Update** button. Press it, or type `/thrift update`, then open a new chat. Nothing is installed until you do.
 
-Thrift looks for a new version when a chat starts, at most once a day, so a release can take a day to show up. Until then `/thrift update` also says Thrift is up to date. The steps below work at once.
+Thrift looks for a new version when a chat starts, at most once a day, so a release can take a day to show up. `/thrift update` always asks GitHub right away. GitHub itself can take a few minutes to show a new version.
 
 **By hand**, if the button does not work or you do not want to wait:
 
@@ -114,8 +116,8 @@ In the Windows desktop app, run the `$claude = ...` line from above first and wr
 
 - **No tracking.** Your chats, files and numbers are never sent anywhere by Thrift.
 - **One request a day.** Thrift reads [plugin.json](https://raw.githubusercontent.com/Reanexx/thrift/main/.claude-plugin/plugin.json) from `raw.githubusercontent.com` to see the newest version number. It adds nothing about you or your chat. As with any web request, GitHub can see your IP address.
-- **Turn the check off** with the button in **Details**. It is also off when `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` is set. With the button off, typing `/thrift update` still checks, because you asked.
-- **Saved outputs stay on your computer**, in Claude Code's own folder (`.claude/projects`). They can contain secrets if a command printed some. They are deleted after 7 days, the next time a chat starts, or at once with the button in Details.
+- **Turn the check off** with the button in **Details**. It is also off when `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` is set. Typing `/thrift update` still checks in both cases, because you asked.
+- **Saved outputs stay on your computer**, in Claude Code's own folder for chats (normally `.claude/projects`). They can contain secrets if a command printed some. They are deleted after 7 days, the next time a chat starts, or at once with the button in Details.
 
 If a part of Thrift fails, it steps aside and Claude Code goes on as normal with the original text.
 
@@ -123,18 +125,18 @@ If a part of Thrift fails, it steps aside and Claude Code goes on as normal with
 
 This is a small pilot, not proof: 2 tasks, Claude Sonnet 5.5 at medium effort, 2026-12-17. Every run passed its checks. Middle cost per run at API prices, with the lowest and highest in brackets:
 
-| Task | No plugin | [Ponytail](https://github.com/DietrichGebert/ponytail) (full) | Thrift 0.3 (Balanced) |
+| Task | No plugin | [Ponytail](https://github.com/DietrichGebert/ponytail) (full) | Thrift 0.4 (Balanced) |
 |---|---|---|---|
-| Fix a bug, with 700 tests of output | $0.079 (0.079-0.085), 3 runs | $0.081 (0.075-0.082), 3 runs | **$0.063** (0.060-0.066), 2 runs, earlier wording |
-| Five-message chat in a large file | $0.120 (0.116-0.121), 3 runs | $0.123 (0.122-0.125), 3 runs | **$0.118** (0.117-0.120), 3 runs |
+| Fix a bug, with 700 tests of output | $0.079 (0.079-0.085) | $0.081 (0.075-0.082) | **$0.059** (0.058-0.063) |
+| Five-message chat in a large file | $0.120 (0.116-0.121) | $0.123 (0.122-0.125) | **$0.115** (0.114-0.115) |
 
-On the first task Thrift cost about 22% less than Ponytail and 21% less than no plugin. On the second it cost about 4% less than Ponytail and 2% less than no plugin. That 2% is within the normal spread between runs, so call it equal.
+Three runs for each number. On the first task Thrift cost about 27% less than Ponytail and 26% less than no plugin. On the second it cost about 6% less than Ponytail and 4% less than no plugin.
 
 Please read these numbers with care:
 
-- **Not side by side.** The Thrift 0.3 runs were made later the same day and are compared with the earlier runs of the other two.
+- **Not side by side.** The Thrift 0.4 runs were made later the same day and are compared with the earlier runs of the other two.
 - **Tuned on the same task.** Version 0.2 lost the five-message chat: $0.137, 14% more than no plugin. The rules were then rewritten using what went wrong in that very task, so the second result is not independent proof.
-- **The bug task was not run again** with the final wording of the rules.
+- **Two small tasks are not your work.** Big coding tasks have not been tested.
 - **The shortening never ran in these tasks**, because Claude filtered the long output itself. The differences come from the rules only. In separate single tries on Haiku, where the output could not be filtered, Thrift cost 17% less (800 lines) and 36% less (4,000 lines). One run each is a hint, not a result.
 - **Light and Max have not been benchmarked.**
 
@@ -144,7 +146,7 @@ The raw results, the older version's included, are in [benchmark](benchmark). `n
 
 - "Saved" is an estimate. It counts only the text Thrift left out, not shorter replies.
 - Thrift cannot shrink a screenshot that was already taken. It only asks Claude to take fewer and smaller ones.
-- Files Claude asked to read are never shortened.
+- Files and search results Claude asked for are never shortened.
 - Output that [RTK](https://github.com/rtk-ai/rtk) already shortened is left alone.
 - With Ponytail on, Thrift leaves out its own rules so the two do not conflict. Shortening still works.
 - Thrift cannot open a new chat for you. It saves the notes, and you open the chat.
@@ -163,7 +165,7 @@ claude plugin test .
 | `hooks/save.ts` | What gets shortened, and the rules Claude gets |
 | `hooks/text.ts` | All words in both languages, and the small drawings |
 | `hooks/update.ts` | The update check and the updater |
-| `assets/make.mjs` | Draws the logo, the banner and the panel picture |
+| `assets/make.mjs` | Draws the banner and the panel picture |
 
 **Releasing a new version:** raise `version` in `.claude-plugin/plugin.json` and push to `main`. That is all the Update button needs. A push without a new version number does not reach anyone. A GitHub release is optional and only for people who read the notes.
 

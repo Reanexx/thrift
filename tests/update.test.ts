@@ -4,7 +4,7 @@ import { isNewer } from '../hooks/update'
 
 const PANEL = { plugin: 'thrift', component: 'AbovePrompt', props: { hasSurvey: false, isWorking: false, bodyColumns: 120 } }
 
-async function begin($: any, on: any, opts: { latest?: string; exitCode?: number; updates?: boolean; checkedAt?: number } = {}) {
+async function begin($: any, on: any, opts: { latest?: string; exitCode?: number; updates?: boolean; checkedAt?: number; isOffline?: boolean } = {}) {
   const asked: string[] = []
   const ran: string[][] = []
   const store = new Map<string, unknown>([['prefs', { updates: opts.updates ?? true }]])
@@ -19,7 +19,7 @@ async function begin($: any, on: any, opts: { latest?: string; exitCode?: number
   on('session.usage', () => ({ value: { startedAt: 0, context: { window: 400_000, tokens: 1000 }, rateLimits: [], cost: { usd: 1 } } }))
   on('session.start', (_: unknown, e: any) => ({ cwd: e.cwd }))
   on('fs.read', () => ({ value: '{"version":"0.3.0"}' }))
-  on('http.fetch', (_: unknown, e: any) => (asked.push(e.url), { value: { status: 200, ok: true, headers: {}, text: JSON.stringify({ version: opts.latest ?? '0.10.0' }) } }))
+  on('http.fetch', (_: unknown, e: any) => (asked.push(e.url), { value: { status: opts.isOffline ? 503 : 200, ok: !opts.isOffline, headers: {}, text: JSON.stringify({ version: opts.latest ?? '0.10.0' }) } }))
   on('process.run', (_: unknown, e: any) => (ran.push([...e.argv]), { value: { exitCode: opts.exitCode ?? 0, stdout: '', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }))
   await $.session.start({ cwd: 'C:/x', surface: 'desktop', isInteractive: true })
   // The check is not awaited by the chat: give it a moment to finish.
@@ -60,5 +60,20 @@ describe('updates', () => {
 
   test('switched off, GitHub is never asked', async ($: any, on: any) => {
     expect((await begin($, on, { updates: false })).asked).toEqual([])
+  })
+
+  test('a typed command always asks GitHub, and says when that failed', async ($: any, on: any) => {
+    const { asked, ran } = await begin($, on, { checkedAt: 1_000_000_000_000 - 60_000 })
+    expect((await $.command.run({ command: 'thrift', args: 'update' })).text).toContain('0.10.0')
+    expect(asked.length).toBe(1)
+    expect(ran.length).toBe(2)
+  })
+
+  test('a typed check that fails never says up to date', async ($: any, on: any) => {
+    await begin($, on, { checkedAt: 1_000_000_000_000 - 60_000, isOffline: true })
+    const { text } = await $.command.run({ command: 'thrift', args: 'update' })
+    expect(text).toContain('could not check')
+    await $.command.run({ command: 'thrift', args: 'tr' })
+    expect((await $.command.run({ command: 'thrift', args: 'update' })).text).toContain('bakamadı')
   })
 })

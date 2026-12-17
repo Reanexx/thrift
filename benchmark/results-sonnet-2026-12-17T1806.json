@@ -1,0 +1,42 @@
+{
+ "model": "sonnet",
+ "effort": "medium",
+ "rows": [
+  {
+   "task": "long-chat-in-a-large-file",
+   "arm": "thrift",
+   "run": 0,
+   "usd": 0.1141688,
+   "fresh": 12122,
+   "cached": 405648,
+   "output": 2516,
+   "steps": 12,
+   "seconds": 23.476,
+   "ok": true
+  },
+  {
+   "task": "long-chat-in-a-large-file",
+   "arm": "thrift",
+   "run": 1,
+   "usd": 0.11521980000000001,
+   "fresh": 12078,
+   "cached": 404718,
+   "output": 2648,
+   "steps": 12,
+   "seconds": 23.492,
+   "ok": true
+  },
+  {
+   "task": "long-chat-in-a-large-file",
+   "arm": "thrift",
+   "run": 2,
+   "usd": 0.11536290000000002,
+   "fresh": 12072,
+   "cached": 404889,
+   "output": 2663,
+   "steps": 12,
+   "seconds": 23.695999999999998,
+   "ok": true
+  }
+ ]
+}

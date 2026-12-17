@@ -20,7 +20,7 @@ export type Saving = { total: number; perStep: number; cuts: number }
 export type Release = { version: string; state: 'ready' | 'working' | 'done' | 'failed' }
 
 /** Notes written for the next chat of the same project. */
-export type Notes = { text: string; project: string; from: string; at: number }
+export type Notes = { text: string; from: string; at: number }
 
 /** How often each MCP server was loaded and used, counted once per chat. Kept across chats. */
 export type Use = Record<string, { loaded: number; used: number; tokens: number }>

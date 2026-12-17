@@ -1,19 +1,18 @@
-// Draws the logo, the README banner and the panel preview: node assets/make.mjs
+// Draws the README banner and the panel preview: node assets/make.mjs
 import fs from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 const out = (name, svg) => fs.writeFileSync(fileURLToPath(new URL(name, import.meta.url)), svg)
 const FONT = "font-family=\"'Segoe UI Variable Text','Segoe UI',system-ui,-apple-system,sans-serif\""
 
-// A T made of text lines: one long line on top, shorter ones under it, and a coin where it ends.
-const mark = `<rect width="512" height="512" rx="116" fill="#2f6fd6"/>
-<g fill="#fff"><rect x="96" y="112" width="320" height="72" rx="36"/><rect x="184" y="212" width="144" height="60" rx="30"/><rect x="214" y="300" width="84" height="52" rx="26"/></g>
-<circle cx="256" cy="402" r="32" fill="#ffc857"/>`
-out('logo.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Thrift">${mark}</svg>\n`)
+// The logo is a picture (logo.png). On its light tile it reads on dark and light pages alike.
+const logo = fs.readFileSync(new URL('logo.png', import.meta.url)).toString('base64')
 
 out('banner.svg', `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-label="Thrift: smaller chats, plain numbers">
 <rect width="1200" height="320" rx="24" fill="#17191d"/>
-<g transform="translate(96 72) scale(.34375)">${mark}</g>
+<clipPath id="tile"><rect x="80" y="56" width="208" height="208" rx="46"/></clipPath>
+<rect x="80" y="56" width="208" height="208" rx="46" fill="#fff"/>
+<image x="80" y="56" width="208" height="208" clip-path="url(#tile)" href="data:image/png;base64,${logo}"/>
 <text x="324" y="172" ${FONT} font-size="92" font-weight="650" letter-spacing="-2" fill="#f4f5f7">Thrift</text>
 <text x="328" y="222" ${FONT} font-size="30" fill="#a7adb8">See what your Claude Code chat costs, and spend less of it.</text>
 </svg>\n`)

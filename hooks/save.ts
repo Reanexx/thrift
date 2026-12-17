@@ -10,8 +10,8 @@ export const toTokens = (characters: number) => Math.round(characters / 3.6)
 const COMMANDS = new Set(['Bash', 'PowerShell', 'BashOutput', 'TaskOutput'])
 // Claude asked for these words themselves: a hole in the middle would only make it ask again.
 const READS_FILE =
-  /(^|[|;&(\s])(cat(?!\s*(?:>|<<))|sed\s+-n|head|tail|less|more|bat|nl|type|Get-Content|gc|Select-String|git\s+(diff|show|blame))(\s|$)/i
-const SOURCE_TOOL = /read|skill|guide|docs|practices|page_text|http_get|instructions/i
+  /(^|[|;&(\s])(cat(?!\s*(?:>|<<))|sed\s+-n|awk|e?grep|rg|head|tail|less|more|bat|nl|type|Get-Content|gc|Select-String|git\s+(diff|show|blame)|git\s+log\s[^|;&]*?(-p|--patch)|gh\s+pr\s+diff)(\s|$)/i
+const SOURCE_TOOL = /read|file|fetch|grep|search|skill|guide|docs|practices|page_text|http_get|instructions/i
 // RTK leaves one of these when it has already left something out.
 const ALREADY_SHORT = /rtk recall|\[\+\d+ hidden|\[Thrift:/
 
@@ -28,11 +28,12 @@ export const PREVIEW = 3_000
 /**
  * The file Claude Code saved huge output to. Any command can print this marker, so only a file
  * in Claude Code's own tool-results folder is accepted: no output can make Thrift open another file.
+ * `projects`: the folder that holds every project's chats.
  */
-export function savedByClaude(text: string, home: string): string | undefined {
+export function savedByClaude(text: string, projects: string): string | undefined {
   if (!text.startsWith('<persisted-output>')) return undefined
   const path = /Full output saved to: ([^\r\n]+)/.exec(text)?.[1]?.trim().replace(/\\/g, '/')
-  const root = `${home.replace(/\\/g, '/')}/.claude/projects/`
+  const root = `${projects.replace(/\\/g, '/')}/`
   if (!path || path.includes('..') || !path.toLowerCase().startsWith(root.toLowerCase())) return undefined
   return /\/tool-results\/[^/]+\.txt$/.test(path) ? path : undefined
 }
@@ -59,7 +60,7 @@ function pieces(text: string): string[] {
 }
 
 /**
- * Keeps the start, the end, and every line in between that looks like trouble (the same one at most three times).
+ * Keeps the start, the end, and every line in between that looks like trouble (an identical line at most three times).
  * `after`: how many lines following such a line stay too, for the stack trace of a failure.
  * Undefined when that would not make the text clearly shorter: then the original stays.
  */
@@ -80,7 +81,7 @@ export function shorten(text: string, limit: number, after = 1): string | undefi
   const seen = new Map<string, number>()
   for (let i = head; i <= tail; i++) {
     if (!TROUBLE.test(all[i]!)) continue
-    const same = all[i]!.trim().replace(/\d+/g, '#')
+    const same = all[i]!.trim()
     const times = (seen.get(same) ?? 0) + 1
     seen.set(same, times)
     if (times > 3) continue
@@ -105,7 +106,7 @@ export function shorten(text: string, limit: number, after = 1): string | undefi
 }
 
 export const note = (path: string) =>
-  `[Thrift: long output shortened; errors and warnings are kept. Full output: ${path} - search it or read only the part you need.]\n`
+  `[Thrift: long output shortened; errors and warnings are kept, identical lines at most three times. Full output: ${path} - search it or read only the part you need.]\n`
 
 // Each line answers a waste seen in real runs: a second search for code next to the first hit, files written
 // through the shell (blocked, then written again), and the start of a long log read before its end.

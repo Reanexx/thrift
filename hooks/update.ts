@@ -25,19 +25,23 @@ const versionIn = (json: string): string => {
   return typeof version === 'string' && VERSION.test(version) ? version : ''
 }
 
-/** Asks GitHub at most once a day. The request carries nothing about the person or the chat. */
-export async function checkRelease($: EngineInterface) {
-  if (await $.env.get('CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC')) return
+/**
+ * Asks GitHub at most once a day. The request carries nothing about the person or the chat.
+ * `isAsked`: the person typed the command, so GitHub is always asked, and no clear answer throws.
+ */
+export async function checkRelease($: EngineInterface, isAsked = false) {
+  if (!isAsked && (await $.env.get('CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC'))) return
   const mine = versionIn(await $.fs.read(`${$.plugin.root}/.claude-plugin/plugin.json`))
   const now = await $.clock.now()
   const last = (await $.store.get('release')) as { version: string; at: number } | undefined
   let version = last?.version ?? ''
-  if (!last || now - last.at >= DAY) {
+  if (isAsked || !last || now - last.at >= DAY) {
     const answer = await $.http.fetch(SOURCE, { timeoutMs: 10_000 })
     if (answer.ok) {
       version = versionIn(answer.text)
       await $.store.set('release', { version, at: now })
     }
+    if (isAsked && (!answer.ok || version === '')) throw new Error('GitHub gave no version')
   }
   await update($, release, () => (isNewer(version, mine) ? { version, state: 'ready' as const } : null))
 }

@@ -36,8 +36,17 @@ async function choose($: EngineInterface, change: Partial<Prefs>) {
   await $.store.set('prefs', next)
 }
 
+// The last write decides whether the facts come back with a resumed chat, so every write goes through here.
+const setFacts = ($: EngineInterface, change: (f: Facts) => Facts) => update($, facts, change, { lasts: 'transcript' })
+
 const home = async ($: EngineInterface) => (await $.env.get('USERPROFILE')) ?? (await $.env.get('HOME')) ?? ''
-const projects = async ($: EngineInterface) => `${(await home($)).replace(/\\/g, '/')}/.claude/projects`
+
+/** The folder of all chats, `<projects>/<project>/<chat>.jsonl`. It moves with CLAUDE_CONFIG_DIR, so the chat's own path tells. */
+async function projects($: EngineInterface) {
+  const { transcriptPath } = await $.session.info()
+  const own = transcriptPath && /^(.+)\/[^/]+\/[^/]+$/.exec(transcriptPath.replace(/\\/g, '/'))?.[1]
+  return own || `${(await home($)).replace(/\\/g, '/')}/.claude/projects`
+}
 
 /** This chat's own output folder: Claude may already read it, so no permission question comes up. */
 async function outputDir($: EngineInterface) {
@@ -70,7 +79,7 @@ async function clean($: EngineInterface, age: number) {
     if (now - f.at < age) continue
     await $.fs.remove(f.path).then(() => left--, () => undefined)
   }
-  await update($, facts, f => ({ ...f, files: left }))
+  await setFacts($, f => ({ ...f, files: left }))
   return left
 }
 
@@ -79,7 +88,7 @@ async function seePonytail($: EngineInterface) {
   const isLoaded = (await $.command.list()).some(c => c.plugin === 'ponytail' || c.name.startsWith('ponytail'))
   const level = isLoaded ? await $.fs.read(`${await home($)}/.claude/.ponytail-active`).catch(() => 'off') : 'off'
   const ponytail = level.trim() !== 'off'
-  await update($, facts, f => ({ ...f, ponytail }))
+  await setFacts($, f => ({ ...f, ponytail }))
 }
 
 const rulesFor = (p: Prefs, f: Facts) => (f.ponytail ? '' : RULES[p.level])
@@ -95,7 +104,7 @@ async function countUse($: EngineInterface, kind: 'loaded' | 'used', servers: Re
     use[name] = { ...u, [kind]: u[kind] + 1, tokens: size || u.tokens }
   }
   await $.store.set('use', use)
-  await update($, facts, f => ({ ...f, counted: [...f.counted, ...fresh.map(([name]) => `${kind}:${name}`)], unused: unusedServers(use) }), { lasts: 'transcript' })
+  await setFacts($, f => ({ ...f, counted: [...f.counted, ...fresh.map(([name]) => `${kind}:${name}`)], unused: unusedServers(use) }))
 }
 
 // A local estimate ("summary"): nothing is sent anywhere.
@@ -120,17 +129,22 @@ async function start($: EngineInterface) {
   const begun = (usage.cost?.usd ?? 0) > 0
   await update($, count, c => c ?? { ...NONE, partial: begun }, { lasts: 'transcript' })
   await seePonytail($).catch(() => undefined)
-  await clean($, WEEK).catch(() => undefined)
+  // Not awaited: many chats to look through must not hold this one up.
+  void clean($, WEEK).catch(() => undefined)
+  await setFacts($, f => ({ ...f, wantsNotes: false }))
   await findNotes($).catch(() => undefined)
   await measureItems($).catch(() => undefined)
   // Not awaited: a slow network must not hold the chat up.
   if (saved?.updates !== false) void checkRelease($).catch(() => undefined)
 }
 
+/** Each project has its own notes, so one cannot overwrite another's. */
+const notesKey = async ($: EngineInterface) => `notes:${await $.session.root()}`
+
 /** Notes the last chat of this project left for this one. */
 async function findNotes($: EngineInterface) {
-  const left = (await $.store.get('notes')) as Notes | undefined
-  const isMine = left && left.project === (await $.session.root()) && left.from !== (await $.session.id()) && (await $.clock.now()) - left.at < WEEK
+  const left = (await $.store.get(await notesKey($))) as Notes | undefined
+  const isMine = left && left.from !== (await $.session.id()) && (await $.clock.now()) - left.at < WEEK
   await update($, notes, () => (isMine ? left : null))
 }
 
@@ -154,7 +168,7 @@ async function askForNotes($: EngineInterface) {
   const w = words((await read($, prefs)).lang)
   // It resolves as the prompt enters, after any reply still being written: only the next reply is the notes.
   const sent = await $.prompt.submit({ text: w.notesAsk, asUser: true, consent: w.notes })
-  if (sent.drop === undefined) await update($, facts, f => ({ ...f, wantsNotes: true }))
+  if (sent.drop === undefined) await setFacts($, f => ({ ...f, wantsNotes: true }))
 }
 
 export const register: Register = on => {
@@ -180,7 +194,8 @@ export const register: Register = on => {
     else if (arg === 'minimize') await choose($, { minimized: !(await read($, prefs)).minimized })
     else if (arg === 'update') {
       const w = words((await read($, prefs)).lang)
-      await checkRelease($).catch(() => undefined)
+      const isChecked = await checkRelease($, true).then(() => true, () => false)
+      if (!isChecked) return { text: `${w.checkFailed} ${HELP}`, isTextDisplayOnly: true }
       const found = await read($, release)
       if (found === null) return { text: w.upToDate, isTextDisplayOnly: true }
       const state = await installRelease($)
@@ -226,7 +241,7 @@ export const register: Register = on => {
       const text = parts.map(p => (p.type === 'text' ? (p.text ?? '') : '')).join('\n')
       const mayShorten = limit > 0 && canShorten(tool, command, text, block.is_error)
       const after = block.is_error ? 12 : 1
-      const own = mayShorten ? savedByClaude(text, await home($)) : undefined
+      const own = mayShorten ? savedByClaude(text, await projects($)) : undefined
       const short = !mayShorten ? undefined : own ? shorten(await $.fs.read(own), PREVIEW, after) : shorten(text, limit, after)
       if (short === undefined) {
         content.push(one)
@@ -248,7 +263,7 @@ export const register: Register = on => {
     const isMain = e.agentId === undefined
     // A helper's chat is read again too, but only the first reading is counted.
     await update($, saving, s => ({ total: s.total + (isMain ? 0 : removed), perStep: s.perStep + (isMain ? removed : 0), cuts: s.cuts + cuts }), { lasts: 'transcript' })
-    await update($, facts, f => ({ ...f, files: f.files + written }))
+    await setFacts($, f => ({ ...f, files: f.files + written }))
     return result
   }).catch(($, e, next) => next(e))
 
@@ -256,7 +271,7 @@ export const register: Register = on => {
   on('session.append', { door: 'compaction' }, async ($, e, next) => {
     if (e.agentId === undefined) {
       await update($, saving, s => ({ ...s, perStep: 0 }), { lasts: 'transcript' })
-      await update($, facts, f => ({ ...f, told: '' }), { lasts: 'transcript' })
+      await setFacts($, f => ({ ...f, told: '' }))
     }
     return next(e)
   }).catch(($, e, next) => next(e))
@@ -299,18 +314,20 @@ export const register: Register = on => {
     const f = await read($, facts)
     const text = rulesFor(await read($, prefs), f)
     if (f.told === text) return next(e)
-    await update($, facts, x => ({ ...x, told: text }), { lasts: 'transcript' })
     const now = f.told === '' ? text : text === '' ? 'Ignore the earlier Thrift rules from here on.' : `These rules replace any earlier Thrift rules.\n${text}`
-    return next({ ...e, context: [...(e.context ?? []), now] })
+    const result = await next({ ...e, context: [...(e.context ?? []), now] })
+    // A message another plugin stopped never reached Claude, and neither did the rules.
+    if (result.drop === undefined) await setFacts($, x => ({ ...x, told: text }))
+    return result
   }).catch(($, e, next) => next(e))
 
   on('turn.complete', async ($, e, next) => {
     if (e.agentId !== undefined) return next(e)
     if ((await read($, facts)).wantsNotes) {
-      await update($, facts, f => ({ ...f, wantsNotes: false }))
+      await setFacts($, f => ({ ...f, wantsNotes: false }))
       if (!e.isAborted && e.answer.trim() !== '') {
-        const left: Notes = { text: e.answer.trim(), project: await $.session.root(), from: await $.session.id(), at: await $.clock.now() }
-        await $.store.set('notes', left)
+        const left: Notes = { text: e.answer.trim(), from: await $.session.id(), at: await $.clock.now() }
+        await $.store.set(await notesKey($), left)
         $.ui.toast(words((await read($, prefs)).lang).notesSaved)
       }
     }
@@ -324,7 +341,7 @@ export const register: Register = on => {
       await update($, count, () => NONE, { lasts: 'transcript' })
       await update($, items, () => [])
       await update($, saving, () => NOTHING, { lasts: 'transcript' })
-      await update($, facts, f => ({ ...FACTS, ponytail: f.ponytail, files: f.files, unused: f.unused }), { lasts: 'transcript' })
+      await setFacts($, f => ({ ...FACTS, ponytail: f.ponytail, files: f.files, unused: f.unused }))
     }
     return next(e)
   }).catch(($, e, next) => next(e))
@@ -431,7 +448,7 @@ export const register: Register = on => {
     const isCold = now.cold !== undefined && now.cold >= 100_000
     const dropNotes = async () => {
       await update($, notes, () => null)
-      await $.store.delete('notes')
+      await $.store.delete(await notesKey($))
     }
     const useNotes = async () => {
       if (waiting) await $.prompt.fill({ text: waiting.text })
