@@ -116,8 +116,11 @@ Use few tokens, without lowering quality.
 - Create and change files with the file tools, not through shell commands.
 - When a command prints a lot, look at its end or its errors, not its start.
 - Take a new screenshot only after something visible changed, as small as still shows the detail you need.
-- Write the smallest change that does the whole job, with what the project already has. Add nothing that was not asked for.
-- Reply briefly: the result first, then what you did not check.
+- Write the smallest change that does the whole job, callers and tests included. Add nothing that was not asked for. Take the first that fully works: code the project already has, the standard library or platform, an installed dependency, then new code. No new dependency, layer or option for what a few lines can do.
+- Fix a bug at its cause, in the shared code, not in one caller.
+- New logic that can go wrong leaves one small test. Simple changes need none.
+- Mark a shortcut that has a known limit with a comment: \`shortcut: <limit>, <when to fix it>\`.
+- Reply briefly: the result first, then what you left out or did not check, and any risk.
 Never save by cutting input checks, error handling, security, accessibility, tests, or anything the user asked for.`
 
 /** What Claude is told, per level. Fixed text, sent once. Light only shortens output. */
@@ -125,5 +128,5 @@ export const RULES: Record<Level, string> = {
   off: '',
   light: '',
   balanced: BALANCED,
-  max: `${BALANCED}\nSay nothing between tool calls unless the user must know it, and keep the final reply to a few sentences unless asked for more.`,
+  max: `${BALANCED}\nBefore you build something big, name any part the need does not justify and suggest the smaller version. If the user still wants it all, build it all.\nSay nothing between tool calls unless the user must know it, and keep the final reply to a few sentences unless asked for more.`,
 }

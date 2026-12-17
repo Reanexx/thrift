@@ -66,8 +66,8 @@ describe('shortening', () => {
     expect(canShorten('Read', '', 'x')).toBe(false)
   })
 
-  test('the rules stay far under 500 tokens', () => {
-    for (const text of Object.values(RULES)) expect(toTokens(text.length)).toBeLessThan(300)
+  test('the rules stay under 500 tokens', () => {
+    for (const text of Object.values(RULES)) expect(toTokens(text.length)).toBeLessThan(500)
   })
 
   test('a server is named only after five chats without use', () => {

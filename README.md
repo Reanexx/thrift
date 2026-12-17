@@ -16,7 +16,7 @@ Thrift is an unofficial community plugin. It is not made or endorsed by Anthropi
 
 - **Shortens long command and tool output** before Claude reads it. The start, the end and lines that look like an error or warning stay (an identical line at most three times). The full output is saved, and Claude is told where.
 - **Finds errors in huge output.** Claude Code shows Claude only the first lines of very long output, which can hide an error further down. Thrift shows the errors too.
-- **Gives Claude short working rules** (Balanced and Max): search once, make the smallest change that does the whole job, reply briefly. They take under 500 tokens and are sent once per chat, then again only if you change the level or the chat is compacted.
+- **Gives Claude short working rules** (Balanced and Max): search once, reuse what the project has before writing new code, fix bugs at their cause, leave a small test for risky logic, reply briefly. They take under 500 tokens and are sent once per chat, then again only if you change the level or the chat is compacted.
 
 The rules also tell Claude never to save by cutting input checks, error handling, security, accessibility, tests, or anything you asked for.
 
@@ -68,7 +68,7 @@ Then open a new chat. The panel is above the message box.
 | Off | Nothing is changed, you only see the numbers | No saving |
 | Light | Only very long output is shortened (over about 20,000 characters). No rules are added | Small saving, little risk |
 | **Balanced** (default) | Output over about 10,000 characters is shortened. The working rules are added | Claude may sometimes open the saved full output |
-| Max | Output over about 5,000 characters is shortened. The rules also ask for very short replies | Claude may miss a small detail |
+| Max | Output over about 5,000 characters is shortened. The rules also ask for very short replies, and for a smaller version of big requests | Claude may miss a small detail |
 
 Click a level, or type a command:
 
@@ -79,6 +79,11 @@ Click a level, or type a command:
 | `/thrift details` | Opens the Details pane |
 | `/thrift minimize` | Shrinks the panel to one row, or opens it again |
 | `/thrift update` | Installs a newer Thrift, if there is one |
+| `/thrift:review` | Reviews your latest change for bugs, risks, missing tests and code you do not need |
+| `/thrift:audit` | The same for a whole project or folder |
+| `/thrift:shortcuts` | Lists the shortcuts Claude left in your code, and when to fix each |
+
+The last three only report and change nothing. Claude runs them only when you type them, so they add nothing to your other chats.
 
 ## Update
 
@@ -138,6 +143,7 @@ Please read these numbers with care:
 - **Tuned on the same task.** Version 0.2 lost the five-message chat: $0.137, 14% more than no plugin. The rules were then rewritten using what went wrong in that very task, so the second result is not independent proof.
 - **Two small tasks are not your work.** Big coding tasks have not been tested.
 - **The shortening never ran in these tasks**, because Claude filtered the long output itself. The differences come from the rules only. In separate single tries on Haiku, where the output could not be filtered, Thrift cost 17% less (800 lines) and 36% less (4,000 lines). One run each is a hint, not a result.
+- **The rules have changed since.** These runs used the rules of version 0.4. The newer rules about reuse, causes, tests and shortcuts have not been benchmarked.
 - **Light and Max have not been benchmarked.**
 
 The raw results, the older version's included, are in [benchmark](benchmark). `node benchmark/run.mjs --dry` checks the tasks for free. Without `--dry` it runs Claude and uses up your plan or credits. It expects the Windows desktop app, and Ponytail if you compare with it.
@@ -165,6 +171,7 @@ claude plugin test .
 | `hooks/save.ts` | What gets shortened, and the rules Claude gets |
 | `hooks/text.ts` | All words in both languages, and the small drawings |
 | `hooks/update.ts` | The update check and the updater |
+| `skills/` | The review, audit and shortcuts commands |
 | `assets/make.mjs` | Draws the banner and the panel picture |
 
 **Releasing a new version:** raise `version` in `.claude-plugin/plugin.json` and push to `main`. That is all the Update button needs. A push without a new version number does not reach anyone. A GitHub release is optional and only for people who read the notes.
