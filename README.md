@@ -128,22 +128,28 @@ If a part of Thrift fails, it steps aside and Claude Code goes on as normal with
 
 ## Benchmark
 
-This is a small pilot, not proof: 2 tasks, Claude Sonnet 5.5 at medium effort, 2026-12-17. Every run passed its checks. Middle cost per run at API prices, with the lowest and highest in brackets:
+**These numbers are from version 0.5.0.** Version 0.5.1 changed the working rules and has not been benchmarked yet.
 
-| Task | No plugin | [Ponytail](https://github.com/DietrichGebert/ponytail) (full) | Thrift 0.4 (Balanced) |
-|---|---|---|---|
-| Fix a bug, with 700 tests of output | $0.079 (0.079-0.085) | $0.081 (0.075-0.082) | **$0.059** (0.058-0.063) |
-| Five-message chat in a large file | $0.120 (0.116-0.121) | $0.123 (0.122-0.125) | **$0.115** (0.114-0.115) |
+This is a small pilot, not proof: 5 tasks, Claude Sonnet 5.5 at medium effort, 2026-12-18, all three side by side. Every run passed its checks. Middle cost per run at API prices, with the lowest and highest in brackets:
 
-Three runs for each number. On the first task Thrift cost about 27% less than Ponytail and 26% less than no plugin. On the second it cost about 6% less than Ponytail and 4% less than no plugin.
+| Task | Runs each | No plugin | [Ponytail](https://github.com/DietrichGebert/ponytail) 5.3.3 (full) | Thrift 0.5.0 (Balanced) |
+|---|---|---|---|---|
+| Fix a bug, with 700 tests of output | 3 | $0.070 (0.063-0.082) | $0.075 (0.075-0.171) | **$0.067** (0.059-0.169) |
+| Five-message chat in a large file | 3 | $0.118 (0.117-0.129) | $0.124 (0.123-0.125) | **$0.116** (0.115-0.116) |
+| Add a feature to a small project | 2 | $0.078 (0.063-0.093) | $0.084 (0.075-0.093) | **$0.065** (0.065-0.066) |
+| Fix a bug in shared code | 2 | $0.069 (0.065-0.072) | $0.079 (0.078-0.081) | **$0.068** (0.066-0.070) |
+| Small app from nothing | 2 | $0.100 (0.099-0.102) | $0.077 (0.072-0.082) | **$0.073** (0.070-0.076) |
+
+Thrift had the lowest middle cost on all five: 5 to 22% less than Ponytail, and 1 to 27% less than no plugin.
+
+**Ponytail wrote less code.** Lines of new code, without tests: 35 against Thrift's 56 for the small app (66 with no plugin), and 5 against 8 for the feature (14 with no plugin). It was also a little faster on the small app. In the feature task Thrift wrote its own CSV code although the project had a helper for it. Version 0.5.1 adds rules against this: look for an existing helper first, and write new code in its shortest clear form. Whether they help, and what they do to cost, is not measured.
 
 Please read these numbers with care:
 
-- **Not side by side.** The Thrift 0.4 runs were made later the same day and are compared with the earlier runs of the other two.
-- **Tuned on the same task.** Version 0.2 lost the five-message chat: $0.137, 14% more than no plugin. The rules were then rewritten using what went wrong in that very task, so the second result is not independent proof.
-- **Two small tasks are not your work.** Big coding tasks have not been tested.
-- **The shortening never ran in these tasks**, because Claude filtered the long output itself. The differences come from the rules only. In separate single tries on Haiku, where the output could not be filtered, Thrift cost 17% less (800 lines) and 36% less (4,000 lines). One run each is a hint, not a result.
-- **The rules have changed since.** These runs used the rules of version 0.4. The newer rules about reuse, causes, tests and shortcuts have not been benchmarked.
+- **Few runs.** Two or three runs each, and some ranges overlap. Differences of a few percent can be chance.
+- **Some tasks were used for tuning.** The rules before 0.5.0 were tuned on the first two tasks. The last three were written after the rules of 0.5.0, so those numbers are not tuned. The rules of 0.5.1 were then tuned on the feature and the small app, so later results on these two are no independent proof. A sixth task, adding endpoints to a small server, is new and has not been run with any plugin.
+- **Small tasks are not your work.** Big coding tasks have not been tested.
+- **The shortening is hardly tested here**, because Claude can filter long output itself. In separate single tries on Haiku, where the output could not be filtered, Thrift cost 17% less (800 lines) and 36% less (4,000 lines). One run each is a hint, not a result.
 - **Light and Max have not been benchmarked.**
 
 The raw results, the older version's included, are in [benchmark](benchmark). `node benchmark/run.mjs --dry` checks the tasks for free. Without `--dry` it runs Claude and uses up your plan or credits. It expects the Windows desktop app, and Ponytail if you compare with it.

@@ -109,14 +109,17 @@ export const note = (path: string) =>
   `[Thrift: long output shortened; errors and warnings are kept, identical lines at most three times. Full output: ${path} - search it or read only the part you need.]\n`
 
 // Each line answers a waste seen in real runs: a second search for code next to the first hit, files written
-// through the shell (blocked, then written again), and the start of a long log read before its end.
+// through the shell (blocked, then written again), the start of a long log read before its end, and a helper
+// written again because the file that had it was never opened.
 const BALANCED = `# Thrift
 Use few tokens, without lowering quality.
-- Before you change a function, search once with one pattern that finds it, the shared data declared in its file and the functions that fill that data, like \`name|^(export )?(const|let) |addName\`. You will need them for the tests too. What you already read or wrote here is still known: do not search for it again.
+- Before you change a function, search once with one pattern that finds it, the shared data declared in its file and the functions that fill that data, like \`name|^(export )?(const|let) |addName\`. You will need them for the tests too. Do not search again for what you already read or wrote here.
 - Create and change files with the file tools, not through shell commands.
 - When a command prints a lot, look at its end or its errors, not its start.
-- Take a new screenshot only after something visible changed, as small as still shows the detail you need.
-- Write the smallest change that does the whole job, callers and tests included. Add nothing that was not asked for. Take the first that fully works: code the project already has, the standard library or platform, an installed dependency, then new code. No new dependency, layer or option for what a few lines can do.
+- Take a new screenshot only after something visible changed, no larger than you need.
+- Write the smallest change that does the whole job, callers and tests included. Add no feature, option, layer or dependency nobody asked for. Take the first that fully works: the project's own code, the standard library or platform, an installed dependency, new code.
+- Before you write a helper (formatting, escaping, parsing), list the project's files and look in those whose names fit. Use what is there.
+- Write new code in its shortest clear form. Skip needless conversions and checks that another covers.
 - Fix a bug at its cause, in the shared code, not in one caller.
 - New logic that can go wrong leaves one small test. Simple changes need none.
 - Mark a shortcut that has a known limit with a comment: \`shortcut: <limit>, <when to fix it>\`.
@@ -128,5 +131,5 @@ export const RULES: Record<Level, string> = {
   off: '',
   light: '',
   balanced: BALANCED,
-  max: `${BALANCED}\nBefore you build something big, name any part the need does not justify and suggest the smaller version. If the user still wants it all, build it all.\nSay nothing between tool calls unless the user must know it, and keep the final reply to a few sentences unless asked for more.`,
+  max: `${BALANCED}\nBefore you build something big, suggest a smaller version if the need does not justify all of it. Build it all if the user still wants it.\nBetween tool calls say only what the user must know. Keep the final reply to a few sentences unless asked for more.`,
 }

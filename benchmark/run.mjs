@@ -1,6 +1,6 @@
 // Compares no plugin, Ponytail (full) and Thrift (Balanced) on the same tasks, model and effort.
 // node run.mjs [--runs 3] [--model sonnet] [--effort medium] [--stop-at 5]   --stop-at: dollars at API prices
-//   [--arms none,ponytail,thrift] [--task long]   only some of them
+//   [--arms none,ponytail,thrift] [--task long,small]   only some of them
 // node run.mjs --dry   checks the tasks themselves, without Claude and for free
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
@@ -42,7 +42,23 @@ function start(task, dir) {
 async function passes(task, dir, answers) {
   const load = (name, asText) => asText ? fs.promises.readFile(path.join(dir, name), 'utf8') : import(`${pathToFileURL(path.join(dir, name))}?${Math.random()}`)
   const unchanged = name => fs.readFileSync(path.join(dir, name), 'utf8') === task.files[name]
-  try { await task.check(load, unchanged, answers); return { ok: true } } catch (e) { return { ok: false, why: String(e.message).split('\n')[0] } }
+  try { await task.check(load, unchanged, answers, dir); return { ok: true } } catch (e) { return { ok: false, why: String(e.message).split('\n')[0] } }
+}
+
+// Lines of code that were not there at the start, without empty ones. Tests are counted apart.
+function newLines(task, dir) {
+  const count = { code: 0, tests: 0 }
+  for (const f of fs.readdirSync(dir, { recursive: true })) {
+    const name = f.replaceAll('\\', '/')
+    if (!/\.(mjs|js|cjs|ts)$/.test(name) || name.includes('node_modules/')) continue
+    const old = (task.files[name] ?? '').split('\n').map(l => l.trim())
+    for (const line of fs.readFileSync(path.join(dir, f), 'utf8').split('\n').map(l => l.trim())) {
+      const at = old.indexOf(line)
+      if (at >= 0) old.splice(at, 1)
+      else if (line !== '') count[/test/.test(name) ? 'tests' : 'code']++
+    }
+  }
+  return count
 }
 
 const claude = (exe, args, cwd) => new Promise((done, fail) => {
@@ -67,7 +83,7 @@ if (isDry) {
 const exe = newest(path.join(process.env.APPDATA, 'Claude/claude-code'), 'claude.exe')
 const chosen = opt('arms', 'none,ponytail,thrift').split(',')
 const arms = Object.fromEntries(chosen.map(a => [a, a === 'none' ? [] : ['--plugin-dir', a === 'ponytail' ? ponytail() : thriftCopy()]]))
-const picked = tasks.filter(t => t.id.startsWith(opt('task', '')))
+const picked = tasks.filter(t => opt('task', '').split(',').some(x => t.id.startsWith(x)))
 const rows = []
 let spent = 0
 outer: for (let run = 0; run < runs; run++) {
@@ -78,7 +94,7 @@ outer: for (let run = 0; run < runs; run++) {
       if (spent >= stopAt) { console.log(`Stopped at $${spent.toFixed(2)}`); break outer }
       const dir = path.join(work, `${task.id}-${arm}-${run}`)
       start(task, dir)
-      const row = { task: task.id, arm, run, usd: 0, fresh: 0, cached: 0, output: 0, steps: 0, seconds: 0 }
+      const row = { task: task.id, arm, run, usd: 0, code: 0, tests: 0, fresh: 0, cached: 0, output: 0, steps: 0, seconds: 0 }
       const answers = []
       let id
       try {
@@ -95,7 +111,7 @@ outer: for (let run = 0; run < runs; run++) {
           row.steps += r.num_turns
           row.seconds += r.duration_ms / 1000
         }
-        Object.assign(row, await passes(task, dir, answers))
+        Object.assign(row, newLines(task, dir), await passes(task, dir, answers))
       } catch (e) { Object.assign(row, { ok: false, why: e.message }) }
       spent += row.usd
       rows.push(row)
@@ -110,6 +126,6 @@ for (const task of picked) for (const arm of Object.keys(arms)) {
   const r = rows.filter(x => x.task === task.id && x.arm === arm)
   if (r.length === 0) continue
   const of = key => { const v = r.map(x => x[key]); return `${median(v).toPrecision(4)} (${Math.min(...v).toPrecision(3)}-${Math.max(...v).toPrecision(3)})` }
-  console.log(`${task.id} | ${arm} | passed ${r.filter(x => x.ok).length}/${r.length} | $${of('usd')} | fresh ${of('fresh')} | cached ${of('cached')} | output ${of('output')} | seconds ${of('seconds')}`)
+  console.log(`${task.id} | ${arm} | passed ${r.filter(x => x.ok).length}/${r.length} | $${of('usd')} | fresh ${of('fresh')} | cached ${of('cached')} | output ${of('output')} | code lines ${of('code')} | test lines ${of('tests')} | seconds ${of('seconds')}`)
 }
 fs.writeFileSync(path.join(here, `results-${model}-${new Date().toISOString().slice(0, 16).replace(/:/g, '')}.json`), JSON.stringify({ model, effort, rows }, null, 1))
