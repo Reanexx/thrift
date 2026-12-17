@@ -1,6 +1,14 @@
 ![Thrift](assets/banner.svg)
 
-Thrift is a Claude Code plugin. It cuts waste out of your chats and shows, above the message box, what each chat uses. You do not need to know what a token is to read it. English and Turkish.
+**Stop running out of your Claude Code limit.** Thrift is a Claude Code plugin that cuts waste out of your chats and shows, above the message box, how much of your limit is used, what each chat costs and when a chat has grown too big. You do not need to know what a token is to read it. English and Turkish.
+
+**Install in one line**, inside Claude Code:
+
+```
+/plugin install thrift --marketplace Reanexx/thrift
+```
+
+In a small pilot benchmark it cost 6 to 25% less than the Ponytail plugin on five of six tasks, and more on one ([details](#benchmark)). No tracking, MIT licence. If it helps you, a ⭐ helps others find it.
 
 Thrift is an unofficial community plugin. It is not made or endorsed by Anthropic.
 
