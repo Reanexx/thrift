@@ -499,7 +499,7 @@ export const register: Register = on => {
               { to: five, from: now.before ? (limitOf(now.before.limits, 'five_hour') ?? 0) : 0, color: limitTone(five) },
             )}
           {card('chat', w.chat, `${tokens(used, p.lang)} ${w.tokens}`, now.usd === undefined ? '' : `${dollars(now.usd, p.lang)} · ${w.cost}`)}
-          {card('saved', w.saved, `${tokens(kept, p.lang)} ${w.tokens} (${share})`, p.level === 'off' ? w.savingOff : `${w.cuts} ${s.cuts}`, { to: savedShare(kept, used), from: 0, color: TONES.small })}
+          {card('saved', w.saved, `${tokens(kept, p.lang)} ${w.tokens} (${share})`, p.level === 'off' ? w.savingOff : s.cuts === 0 ? w.noCuts : `${w.cuts} ${s.cuts}`, { to: savedShare(kept, used), from: 0, color: TONES.small })}
           {now.size === undefined || size === undefined
             ? card('size', w.size, '…', w.noSize)
             : card(

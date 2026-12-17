@@ -144,7 +144,7 @@ The raw results, the older version's included, are in [benchmark](benchmark). `n
 
 ## Known limits
 
-- "Saved" is an estimate. It counts only the text Thrift left out, not shorter replies.
+- "Saved" is an estimate. It counts only the text Thrift left out, not shorter replies. It stays at 0 until a very long output is shortened, which many chats never have.
 - Thrift cannot shrink a screenshot that was already taken. It only asks Claude to take fewer and smaller ones.
 - Files and search results Claude asked for are never shortened.
 - Output that [RTK](https://github.com/rtk-ai/rtk) already shortened is left alone.

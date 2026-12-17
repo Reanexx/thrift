@@ -24,6 +24,7 @@ const EN = {
   since: 'Tokens counted since Thrift was turned on. The cost covers the whole chat.',
   saved: 'Saved',
   cuts: 'Long outputs shortened:',
+  noCuts: 'No long output to shorten yet',
   savingOff: 'Saving is off',
   cold: 'You were away for a while, so your next message costs more: Claude reads this much again at full price:',
   coldEnd: 'For a new task, a new chat is cheaper.',
@@ -59,7 +60,7 @@ const EN = {
   help: {
     limit: 'How much of your Claude plan you have used, as Claude Code reports it. At 100% you wait until it resets.',
     chat: 'Tokens are small pieces of text, a bit shorter than a word. This counts everything Claude has read and written here. Most of it is the same chat being read again, which is cheap.',
-    saved: 'An estimate. Claude reads the whole chat again at every step, so text Thrift left out is saved again each time. Thrift’s own instructions are taken off. Shorter replies are not counted, because nobody can know how long they would have been.',
+    saved: 'It stays at 0 until a very long output is shortened, and that is normal. An estimate. Claude reads the whole chat again at every step, so text Thrift left out is saved again each time. Thrift’s own instructions are taken off. Shorter replies are not counted, because nobody can know how long they would have been.',
     size: 'Claude reads the whole chat again at every step. The longer the chat, the more each message costs.',
   },
   advice: {
@@ -111,6 +112,7 @@ const TR: typeof EN = {
   since: 'Token sayımı Thrift açıldığında başladı. Maliyet ise tüm sohbeti kapsar.',
   saved: 'Tasarruf',
   cuts: 'Kısaltılan uzun çıktı:',
+  noCuts: 'Henüz kısaltılacak uzun çıktı olmadı',
   savingOff: 'Tasarruf kapalı',
   cold: 'Bir süre ara verdin, bu yüzden sonraki mesajın daha pahalı. Claude tam fiyattan yeniden okuyacak:',
   coldEnd: 'Yeni bir iş için yeni sohbet daha ucuz.',
@@ -146,7 +148,7 @@ const TR: typeof EN = {
   help: {
     limit: 'Claude planının ne kadarını kullandığın. Rakam Claude Code’dan gelir. %100 olunca sıfırlanmasını beklersin.',
     chat: 'Token, bir kelimeden biraz kısa metin parçasıdır. Burada Claude’un okuduğu ve yazdığı her şey sayılır. Çoğu aynı sohbetin yeniden okunmasıdır ve bu ucuzdur.',
-    saved: 'Bir tahmindir. Claude her adımda tüm sohbeti yeniden okur, bu yüzden Thrift’in çıkardığı metin her seferinde yeniden tasarruf olur. Thrift’in kendi talimatları düşülür. Kısalan yanıtlar sayılmaz, çünkü ne kadar uzun olacakları bilinemez.',
+    saved: 'Çok uzun bir çıktı kısaltılana kadar 0 kalır, bu normaldir. Bir tahmindir. Claude her adımda tüm sohbeti yeniden okur, bu yüzden Thrift’in çıkardığı metin her seferinde yeniden tasarruf olur. Thrift’in kendi talimatları düşülür. Kısalan yanıtlar sayılmaz, çünkü ne kadar uzun olacakları bilinemez.',
     size: 'Claude her adımda tüm sohbeti yeniden okur. Sohbet uzadıkça her mesaj daha pahalıya gelir.',
   },
   advice: {

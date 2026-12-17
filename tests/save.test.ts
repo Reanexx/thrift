@@ -264,4 +264,12 @@ describe('in a chat', () => {
     expect(store.has('notes:C:/A')).toBe(false)
     expect(store.has('notes:C:/B')).toBe(true)
   })
+
+  test('the panel says why nothing is saved yet, and counts once something was shortened', async ($: any, on: any) => {
+    await begin($, on)
+    const ui = await $.ui.mount({ plugin: 'thrift', component: 'AbovePrompt', props: { hasSurvey: false, isWorking: false, bodyColumns: 120 }, surface: 'desktop' })
+    expect(await ui.find({ type: 'Text', text: /No long output to shorten yet/ })).toBeTruthy()
+    await $.session.append(result(log))
+    expect(await ui.find({ type: 'Text', text: /Long outputs shortened: 1/ })).toBeTruthy()
+  })
 })
