@@ -124,11 +124,14 @@ async function begin($: any, on: any, opts: { level?: string; ponytail?: boolean
   })
   on('fs.remove', (_: unknown, e: any) => (files.delete(slashes(e.path)), { value: undefined }))
   on('session.append', (_: unknown, e: any, next: any) => (seen.push(e.message.content), next(e)))
+  const ticks: (() => void)[] = []
+  on('clock.every', () => new Promise(r => ticks.push(() => r({ value: undefined }))))
+  on('session.measure', (_: unknown, e: any) => ({ changed: e.changed }))
   const forgotten: unknown[] = []
   on('state.set', (_: unknown, e: any, next: any) => (e.key === 'facts' && e.lasts !== 'transcript' && forgotten.push(e), next(e)))
   await $.session.start({ cwd: 'C:/My Games/Ay Işığı', surface: 'desktop', isInteractive: true })
   await settle()
-  return { files, store, seen, contexts, forgotten }
+  return { files, store, seen, contexts, forgotten, ticks }
 }
 
 const result = (content: unknown, over: Record<string, unknown> = {}) => ({
@@ -271,5 +274,25 @@ describe('in a chat', () => {
     expect(await ui.find({ type: 'Text', text: /No long output to shorten yet/ })).toBeTruthy()
     await $.session.append(result(log))
     expect(await ui.find({ type: 'Text', text: /Long outputs shortened: 1/ })).toBeTruthy()
+  })
+
+  test('every chat shows the newest plan limit, and none once it has reset', async ($: any, on: any) => {
+    const now = 1_000_000_000_000
+    const { store, ticks } = await begin($, on, { store: { limits: [{ kind: 'five_hour', percent: 83, until: now + 1000 }, { kind: 'seven_day', percent: 99, until: now - 1 }] } })
+    const ui = await $.ui.mount({ plugin: 'thrift', component: 'AbovePrompt', props: { hasSurvey: false, isWorking: false, bodyColumns: 120 }, surface: 'desktop' })
+    expect(await ui.find({ type: 'Text', text: /83% used/ })).toBeTruthy()
+    expect(await ui.find({ type: 'Text', text: /99%/ })).toBeFalsy()
+    const own = (changed: string[], percentUsed: number) =>
+      $.session.measure({ context: { window: 400_000, tokens: 1000 }, rateLimits: [{ kind: 'five_hour', percentUsed, resetsAt: new Date(now + 5000).toISOString() }], changed })
+    await own(['promptCache'], 40)
+    expect(await ui.find({ type: 'Text', text: /83% used/ })).toBeTruthy()
+    await own(['cost', 'rateLimits'], 85)
+    expect(await ui.find({ type: 'Text', text: /85% used/ })).toBeTruthy()
+    expect(store.get('limits')).toEqual([{ kind: 'five_hour', percent: 85, until: now + 5000 }])
+    // Another chat gets a reply while this one is idle.
+    store.set('limits', [{ kind: 'five_hour', percent: 91, until: now + 5000 }])
+    ticks.shift()!()
+    await settle()
+    expect(await ui.find({ type: 'Text', text: /91% used/ })).toBeTruthy()
   })
 })

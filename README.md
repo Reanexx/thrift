@@ -22,7 +22,7 @@ The rules also tell Claude never to save by cutting input checks, error handling
 
 **It shows**
 
-- **Your plan limit**: how much of your 5-hour and weekly limit is used, as Claude Code reports it.
+- **Your plan limit**: how much of your 5-hour and weekly limit is used, as Claude Code reports it. Claude Code updates it with each reply, so use outside Claude Code, such as on claude.ai, shows up after your next reply.
 - **This chat**: tokens used, and an estimate of the cost at API prices. That is not your Pro or Max bill.
 - **Saved**: an estimate of what shortening saved.
 - **Chat size**: Claude reads the whole chat again at every step, so a big chat makes every message cost more. Thrift tells you when to start a new one.

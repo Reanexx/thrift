@@ -8,7 +8,8 @@ export type Prefs = { level: Level; lang: Lang; minimized: boolean; updates: boo
 /** Tokens counted in this chat. `partial`: Thrift was turned on after the chat had begun. */
 export type Count = { cached: number; fresh: number; written: number; partial: boolean }
 
-export type Limit = { kind: string; percent: number }
+/** `until`: when the window resets, in milliseconds. After that the figure says nothing. */
+export type Limit = { kind: string; percent: number; until?: number }
 
 /** The engine's own figures, as last measured. `before`: the previous ones, where the bars start moving from. */
 export type Live = { size?: number; window: number; usd?: number; limits: Limit[]; cold?: number; before?: { size: number; limits: Limit[] } }

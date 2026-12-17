@@ -1,7 +1,7 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, SessionUsage } from 'claude-code'
 
-import type { Count, Facts, Help, Lang, Level, Live, Notes, Prefs, Saving, Use } from '../types'
+import type { Count, Facts, Help, Lang, Level, Limit, Live, Notes, Prefs, Saving, Use } from '../types'
 import { LIMIT, PREVIEW, RULES, canShorten, note, savedByClaude, shorten, toTokens } from './save'
 import { LEVELS, LEVEL_COLORS, LINE, TONES, barSvg, biggest, dollars, dotSvg, itemName, limitOf, percent, pillSvg, savedShare, sizeOf, tokens, unusedServers, words } from './text'
 import { HELP, checkRelease, installRelease } from './update'
@@ -12,6 +12,7 @@ const NOTHING: Saving = { total: 0, perStep: 0, cuts: 0 }
 const FACTS: Facts = { told: '', ponytail: false, files: 0, wantsNotes: false, counted: [], unused: [] }
 type ToolResult = { tool_use_id: string; is_error?: boolean; content?: string | readonly { type: string; text?: string }[] }
 const WEEK = 7 * 24 * 60 * 60 * 1000
+const FIVE_HOURS = 5 * 60 * 60 * 1000
 const NONE: Count = { cached: 0, fresh: 0, written: 0, partial: false }
 
 const prefs = atom({ plugin: 'thrift', key: 'prefs' } as const, DEFAULTS, { shape: 'prefs-4' })
@@ -126,6 +127,9 @@ async function start($: EngineInterface) {
   await update($, prefs, () => ({ level, lang: saved?.lang === 'tr' ? 'tr' : 'en', minimized: saved?.minimized === true, updates: saved?.updates !== false }))
   const usage = await $.session.usage()
   await update($, live, () => toLive(usage))
+  await seeLimits($).catch(() => undefined)
+  look?.cancel()
+  look = $.clock.every(10_000, () => void seeLimits($).catch(() => undefined))
   const begun = (usage.cost?.usd ?? 0) > 0
   await update($, count, c => c ?? { ...NONE, partial: begun }, { lasts: 'transcript' })
   await seePonytail($).catch(() => undefined)
@@ -163,6 +167,26 @@ async function watchCache($: EngineInterface) {
     timer = $.clock.after(left + 1000, () => void watchCache($).catch(() => undefined))
   } else await show(cold)
 }
+
+// Claude Code tells a chat only what that chat's own last reply reported. The limit belongs to the whole
+// account, so the chats share the newest reading and each looks for it every few seconds.
+async function shareLimits($: EngineInterface, reported: SessionUsage['rateLimits']) {
+  const now = await $.clock.now()
+  const limits: Limit[] = reported.map(l => ({ kind: l.kind, percent: l.percentUsed, until: Date.parse(l.resetsAt ?? '') || now + FIVE_HOURS }))
+  await $.store.set('limits', limits)
+}
+
+async function seeLimits($: EngineInterface) {
+  const shared = (await $.store.get('limits')) as Limit[] | undefined
+  if (!shared) return
+  const now = await $.clock.now()
+  const limits = shared.filter(l => (l.until ?? 0) > now)
+  await update($, live, l =>
+    l === null || JSON.stringify(l.limits) === JSON.stringify(limits) ? l : { ...l, limits, before: { size: l.before?.size ?? l.size ?? 0, limits: l.limits } },
+  )
+}
+
+let look: { cancel: () => void } | undefined
 
 async function askForNotes($: EngineInterface) {
   const w = words((await read($, prefs)).lang)
@@ -207,7 +231,10 @@ export const register: Register = on => {
   })
 
   on('session.measure', async ($, e, next) => {
-    await update($, live, l => ({ ...toLive(e), ...(l === null ? {} : { before: { size: l.size ?? 0, limits: l.limits } }) }))
+    // Without a reply the figures are this chat's old ones: another chat may have newer ones.
+    const isReply = e.changed.some(unit => unit !== 'promptCache')
+    if (isReply && e.rateLimits.length > 0) await shareLimits($, e.rateLimits).catch(() => undefined)
+    await update($, live, l => ({ ...toLive(e), ...(isReply || l === null ? {} : { limits: l.limits }), ...(l === null ? {} : { before: { size: l.size ?? 0, limits: l.limits } }) }))
     if (e.changed.includes('promptCache')) await watchCache($)
     return next(e)
   }).catch(($, e, next) => next(e))
