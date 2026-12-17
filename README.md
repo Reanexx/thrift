@@ -55,6 +55,8 @@ $claude = (Get-ChildItem "$env:APPDATA\Claude\claude-code" -Recurse -Filter clau
 & $claude plugin install thrift@thrift
 ```
 
+If it says `SSH not configured, cloning via HTTPS`, that is normal.
+
 Then open a new chat. The panel is above the message box.
 
 ## Levels
@@ -80,7 +82,7 @@ Click a level, or type a command:
 
 When a new version is out, the panel shows **"A new Thrift is ready"** with an **Update** button. Press it, or type `/thrift update`, then open a new chat. Nothing is installed until you do.
 
-Thrift looks for a new version when a chat starts, at most once a day, so a release can take a day to show up.
+Thrift looks for a new version when a chat starts, at most once a day, so a release can take a day to show up. Until then `/thrift update` also says Thrift is up to date. The steps below work at once.
 
 **By hand**, if the button does not work or you do not want to wait:
 
