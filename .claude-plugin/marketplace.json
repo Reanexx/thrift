@@ -1,0 +1,12 @@
+{
+  "name": "thrift",
+  "owner": { "name": "Reanex" },
+  "description": "Thrift for Claude Code",
+  "plugins": [
+    {
+      "name": "thrift",
+      "source": "./",
+      "description": "Uses fewer tokens in Claude Code and shows, in plain words above the message box, what your chat costs."
+    }
+  ]
+}

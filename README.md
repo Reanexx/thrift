@@ -1,0 +1,174 @@
+![Thrift](assets/banner.svg)
+
+Thrift is a Claude Code plugin. It cuts waste out of your chats and shows, above the message box, what each chat uses. You do not need to know what a token is to read it. English and Turkish.
+
+![The Thrift panel](assets/panel.svg)
+
+*A drawing of the panel with example numbers, not a screenshot or a result.*
+
+[Install](#install) · [Levels](#levels) · [Update](#update) · [Your data](#your-data) · [Benchmark](#benchmark) · [Known limits](#known-limits)
+
+## What it does
+
+**It saves**
+
+- **Shortens long command and tool output** before Claude reads it. The start, the end and lines that look like an error or warning stay. The full output is saved, and Claude is told where.
+- **Finds errors in huge output.** Claude Code shows Claude only the first lines of very long output, which can hide an error further down. Thrift shows the errors too.
+- **Gives Claude short working rules** (Balanced and Max): search once, make the smallest change that does the whole job, reply briefly. They take under 500 tokens and are sent once per chat, then again only if you change the level or the chat is compacted.
+
+The rules also tell Claude never to save by cutting input checks, error handling, security, accessibility, tests, or anything you asked for.
+
+**It shows**
+
+- **Your plan limit**: how much of your 5-hour and weekly limit is used, as Claude Code reports it.
+- **This chat**: tokens used, and an estimate of the cost at API prices. That is not your Pro or Max bill.
+- **Saved**: an estimate of what shortening saved.
+- **Chat size**: Claude reads the whole chat again at every step, so a big chat makes every message cost more. Thrift tells you when to start a new one.
+
+Press **?** beside a number for an explanation. **Details** shows what takes the most room in the chat.
+
+**It helps**
+
+- Warns you when a long break made your next message more expensive.
+- Writes handoff notes, when you ask, and offers them when you open a new chat in the same project.
+- Names MCP servers that were loaded in five or more chats and never used. It never turns anything off itself.
+
+## Install
+
+Thrift needs a Claude Code version that supports plugin panels. It was built and tested on 2.1.347, on Windows. macOS and Linux have not been tried.
+
+**In a terminal**, inside Claude Code:
+
+```
+/plugin install thrift --marketplace Reanexx/thrift
+```
+
+Press `y` to add the marketplace, then pick where to install it.
+
+**In the desktop app:** press **+** next to the message box, then **Plugins**, **Add marketplace**, type `Reanexx/thrift`, then **Add plugin**.
+
+**Desktop app on Windows, with PowerShell.** The app does not add a `claude` command, so the first line finds its program:
+
+```powershell
+$claude = (Get-ChildItem "$env:APPDATA\Claude\claude-code" -Recurse -Filter claude.exe | Sort-Object LastWriteTime | Select-Object -Last 1).FullName
+& $claude plugin marketplace add Reanexx/thrift
+& $claude plugin install thrift@thrift
+```
+
+Then open a new chat. The panel is above the message box.
+
+## Levels
+
+| Level | What happens | Trade-off |
+|---|---|---|
+| Off | Nothing is changed, you only see the numbers | No saving |
+| Light | Only very long output is shortened (over about 20,000 characters). No rules are added | Small saving, little risk |
+| **Balanced** (default) | Output over about 10,000 characters is shortened. The working rules are added | Claude may sometimes open the saved full output |
+| Max | Output over about 5,000 characters is shortened. The rules also ask for very short replies | Claude may miss a small detail |
+
+Click a level, or type a command:
+
+| Command | What it does |
+|---|---|
+| `/thrift off`, `light`, `balanced`, `max` | Sets the level |
+| `/thrift en`, `/thrift tr` | English or Turkish |
+| `/thrift details` | Opens the Details pane |
+| `/thrift minimize` | Shrinks the panel to one row, or opens it again |
+| `/thrift update` | Installs a newer Thrift, if there is one |
+
+## Update
+
+When a new version is out, the panel shows **"A new Thrift is ready"** with an **Update** button. Press it, or type `/thrift update`, then open a new chat. Nothing is installed until you do.
+
+Thrift looks for a new version when a chat starts, at most once a day, so a release can take a day to show up.
+
+**By hand**, if the button does not work or you do not want to wait:
+
+In a terminal:
+
+```
+claude plugin marketplace update thrift
+claude plugin update thrift@thrift
+```
+
+Windows desktop app, in PowerShell:
+
+```powershell
+$claude = (Get-ChildItem "$env:APPDATA\Claude\claude-code" -Recurse -Filter claude.exe | Sort-Object LastWriteTime | Select-Object -Last 1).FullName
+& $claude plugin marketplace update thrift
+& $claude plugin update thrift@thrift
+```
+
+## Uninstall
+
+```
+claude plugin uninstall thrift@thrift
+claude plugin marketplace remove thrift
+```
+
+In the Windows desktop app, run the `$claude = ...` line from above first and write `& $claude` instead of `claude`. To remove the saved outputs too, press **Delete saved outputs** in Details before you uninstall.
+
+## Your data
+
+- **No tracking.** Your chats, files and numbers are never sent anywhere by Thrift.
+- **One request a day.** Thrift reads [plugin.json](https://raw.githubusercontent.com/Reanexx/thrift/main/.claude-plugin/plugin.json) from `raw.githubusercontent.com` to see the newest version number. It adds nothing about you or your chat. As with any web request, GitHub can see your IP address.
+- **Turn the check off** with the button in **Details**. It is also off when `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` is set. With the button off, typing `/thrift update` still checks, because you asked.
+- **Saved outputs stay on your computer**, in Claude Code's own folder (`.claude/projects`). They can contain secrets if a command printed some. They are deleted after 7 days, the next time a chat starts, or at once with the button in Details.
+
+If a part of Thrift fails, it steps aside and Claude Code goes on as normal with the original text.
+
+## Benchmark
+
+This is a small pilot, not proof: 2 tasks, Claude Sonnet 5.5 at medium effort, 2026-12-17. Every run passed its checks. Middle cost per run at API prices, with the lowest and highest in brackets:
+
+| Task | No plugin | [Ponytail](https://github.com/DietrichGebert/ponytail) (full) | Thrift 0.3 (Balanced) |
+|---|---|---|---|
+| Fix a bug, with 700 tests of output | $0.079 (0.079-0.085), 3 runs | $0.081 (0.075-0.082), 3 runs | **$0.063** (0.060-0.066), 2 runs, earlier wording |
+| Five-message chat in a large file | $0.120 (0.116-0.121), 3 runs | $0.123 (0.122-0.125), 3 runs | **$0.118** (0.117-0.120), 3 runs |
+
+On the first task Thrift cost about 22% less than Ponytail and 21% less than no plugin. On the second it cost about 4% less than Ponytail and 2% less than no plugin. That 2% is within the normal spread between runs, so call it equal.
+
+Please read these numbers with care:
+
+- **Not side by side.** The Thrift 0.3 runs were made later the same day and are compared with the earlier runs of the other two.
+- **Tuned on the same task.** Version 0.2 lost the five-message chat: $0.137, 14% more than no plugin. The rules were then rewritten using what went wrong in that very task, so the second result is not independent proof.
+- **The bug task was not run again** with the final wording of the rules.
+- **The shortening never ran in these tasks**, because Claude filtered the long output itself. The differences come from the rules only. In separate single tries on Haiku, where the output could not be filtered, Thrift cost 17% less (800 lines) and 36% less (4,000 lines). One run each is a hint, not a result.
+- **Light and Max have not been benchmarked.**
+
+The raw results, the older version's included, are in [benchmark](benchmark). `node benchmark/run.mjs --dry` checks the tasks for free. Without `--dry` it runs Claude and uses up your plan or credits. It expects the Windows desktop app, and Ponytail if you compare with it.
+
+## Known limits
+
+- "Saved" is an estimate. It counts only the text Thrift left out, not shorter replies.
+- Thrift cannot shrink a screenshot that was already taken. It only asks Claude to take fewer and smaller ones.
+- Files Claude asked to read are never shortened.
+- Output that [RTK](https://github.com/rtk-ai/rtk) already shortened is left alone.
+- With Ponytail on, Thrift leaves out its own rules so the two do not conflict. Shortening still works.
+- Thrift cannot open a new chat for you. It saves the notes, and you open the chat.
+- A level you change in the middle of a chat reaches Claude with your next message.
+
+## For developers
+
+```
+claude plugin validate .
+claude plugin test .
+```
+
+| File | What is in it |
+|---|---|
+| `hooks/register.tsx` | The hooks and the panel |
+| `hooks/save.ts` | What gets shortened, and the rules Claude gets |
+| `hooks/text.ts` | All words in both languages, and the small drawings |
+| `hooks/update.ts` | The update check and the updater |
+| `assets/make.mjs` | Draws the logo, the banner and the panel picture |
+
+**Releasing a new version:** raise `version` in `.claude-plugin/plugin.json` and push to `main`. That is all the Update button needs. A push without a new version number does not reach anyone. A GitHub release is optional and only for people who read the notes.
+
+## Credits
+
+Thrift was inspired by [Ponytail](https://github.com/DietrichGebert/ponytail) by DietrichGebert (MIT), which makes Claude write less code, and is compared with it above. No code or artwork was copied from it.
+
+## License
+
+[MIT](LICENSE)

@@ -1,0 +1,12 @@
+{
+  "name": "thrift",
+  "version": "0.3.0",
+  "description": "Uses fewer tokens in Claude Code and shows, in plain words above the message box, what your chat costs.",
+  "author": { "name": "Reanex", "url": "https://github.com/Reanexx" },
+  "homepage": "https://github.com/Reanexx/thrift#readme",
+  "repository": "https://github.com/Reanexx/thrift",
+  "license": "MIT",
+  "keywords": ["tokens", "cost", "usage", "context", "panel"],
+  "network": { "hosts": ["raw.githubusercontent.com"] },
+  "types": "./types/index.d.ts"
+}

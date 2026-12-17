@@ -1,0 +1,30 @@
+{
+ "model": "sonnet",
+ "effort": "medium",
+ "rows": [
+  {
+   "task": "bug-in-long-test-output",
+   "arm": "thrift",
+   "run": 0,
+   "usd": 0.0600834,
+   "fresh": 10037,
+   "cached": 138914,
+   "output": 606,
+   "steps": 6,
+   "seconds": 9.464,
+   "ok": true
+  },
+  {
+   "task": "bug-in-long-test-output",
+   "arm": "thrift",
+   "run": 1,
+   "usd": 0.0656122,
+   "fresh": 10126,
+   "cached": 176982,
+   "output": 743,
+   "steps": 6,
+   "seconds": 9.062,
+   "ok": true
+  }
+ ]
+}
