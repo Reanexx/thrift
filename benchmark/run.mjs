@@ -1,6 +1,6 @@
-// Compares no plugin, Ponytail (full) and Thrift (Balanced) on the same tasks, model and effort.
+// Compares no plugin, Ponytail (full), Thrift (Balanced) and both together on the same tasks, model and effort.
 // node run.mjs [--runs 3] [--model sonnet] [--effort medium] [--stop-at 5]   --stop-at: dollars at API prices
-//   [--arms none,ponytail,thrift] [--task long,small]   only some of them
+//   [--arms none,ponytail,thrift,both] [--task long,small]   only some of them
 // node run.mjs --dry   checks the tasks themselves, without Claude and for free
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
@@ -82,7 +82,9 @@ if (isDry) {
 
 const exe = newest(path.join(process.env.APPDATA, 'Claude/claude-code'), 'claude.exe')
 const chosen = opt('arms', 'none,ponytail,thrift').split(',')
-const arms = Object.fromEntries(chosen.map(a => [a, a === 'none' ? [] : ['--plugin-dir', a === 'ponytail' ? ponytail() : thriftCopy()]]))
+const dirs = { none: [], ponytail: [ponytail()], thrift: [thriftCopy()] }
+dirs.both = [...dirs.ponytail, ...dirs.thrift]
+const arms = Object.fromEntries(chosen.map(a => [a, dirs[a].flatMap(d => ['--plugin-dir', d])]))
 const picked = tasks.filter(t => opt('task', '').split(',').some(x => t.id.startsWith(x)))
 const rows = []
 let spent = 0

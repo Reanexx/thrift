@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'claude-code/testing'
 
-import { LIMIT, RULES, canShorten, savedByClaude, shorten, toTokens } from '../hooks/save'
+import { LIMIT, RULES, SAME, WITH_PONYTAIL, canShorten, tidy, savedByClaude, shorten, toTokens } from '../hooks/save'
 import { unusedServers } from '../hooks/text'
 
 const lines = (n: number, word = 'compiling module') => Array.from({ length: n }, (_, i) => `${word} ${i}`).join('\n')
@@ -67,7 +67,7 @@ describe('shortening', () => {
   })
 
   test('the rules stay under 500 tokens', () => {
-    for (const text of Object.values(RULES)) expect(toTokens(text.length)).toBeLessThan(500)
+    for (const text of [...Object.values(RULES), WITH_PONYTAIL]) expect(toTokens(text.length)).toBeLessThan(500)
   })
 
   test('a server is named only after five chats without use', () => {
@@ -154,6 +154,23 @@ describe('in a chat', () => {
     expect([...files.values()]).toEqual([log])
   })
 
+  test('terminal noise goes, and an output Claude already has is not sent again', async ($: any, on: any) => {
+    expect(tidy('\x1b[32mok\x1b[0m  \r\nDownloading 10%\r50%\r100%\n\n\n\n\n\nend\n')).toBe('ok\r\n100%\n\n\nend\n')
+    const { seen } = await begin($, on)
+    const same = 'line of a test run\n'.repeat(100)
+    await $.session.append(result(same))
+    await $.session.append(result(same))
+    await $.session.append(result(same, { is_error: true }))
+    expect(seen[0][0].content).toBe(same)
+    expect(seen[1][0].content[0].text).toBe(SAME)
+    expect(seen[2][0].content).toBe(same)
+    await $.session.append({ message: { type: 'user', role: 'user', content: [{ type: 'text', text: 'summary' }] }, door: 'compaction', origin: { kind: 'engine' }, uuid: 'u2' })
+    await $.session.append(result(same))
+    expect(seen.at(-1)[0].content).toBe(same)
+    await $.session.append(result(`\x1b[31m${same}\x1b[0m`))
+    expect(seen.at(-1)[0].content[0].text).toBe(SAME)
+  })
+
   test('a failed command keeps its stack trace', async ($: any, on: any) => {
     const { seen } = await begin($, on)
     const trace = Array.from({ length: 10 }, (_, i) => `    at step${i} (src/oyun.mjs:${i})`).join('\n')
@@ -217,10 +234,14 @@ describe('in a chat', () => {
     expect(await compose($)).toEqual(['base'])
   })
 
-  test('with Ponytail on, Thrift adds no writing rules', async ($: any, on: any) => {
+  test('with Ponytail on, Thrift adds only its tool habits, and nothing at Light', async ($: any, on: any) => {
     const { contexts } = await begin($, on, { ponytail: true })
     await $.prompt.submit({ text: 'hi' })
-    expect((contexts[0] as string[] | undefined) ?? []).toEqual([])
+    expect(contexts[0]).toEqual([WITH_PONYTAIL])
+    expect(WITH_PONYTAIL).not.toContain('Reply briefly')
+    await $.command.run({ command: 'thrift', args: 'light' })
+    await $.prompt.submit({ text: 'next' })
+    expect(((contexts[1] as string[] | undefined) ?? []).join('')).not.toContain('# Thrift')
   })
 
   test('saved outputs older than a week are deleted at the start', async ($: any, on: any) => {

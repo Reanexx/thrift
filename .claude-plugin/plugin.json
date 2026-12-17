@@ -1,7 +1,7 @@
 {
   "name": "thrift",
   "displayName": "Thrift",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "description": "Uses fewer tokens in Claude Code and shows, in plain words above the message box, what your chat costs.",
   "author": { "name": "Reanex", "url": "https://github.com/Reanexx" },
   "homepage": "https://github.com/Reanexx/thrift#readme",

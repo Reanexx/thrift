@@ -2,7 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, SessionUsage } from 'claude-code'
 
 import type { Count, Facts, Help, Lang, Level, Limit, Live, Notes, Prefs, Saving, Use } from '../types'
-import { LIMIT, PREVIEW, RULES, canShorten, note, savedByClaude, shorten, toTokens } from './save'
+import { LIMIT, PREVIEW, REPEAT, RULES, SAME, WITH_PONYTAIL, canShorten, fingerprint, isCommandOutput, note, savedByClaude, shorten, tidy, toTokens } from './save'
 import { LEVELS, LEVEL_COLORS, LINE, TONES, barSvg, biggest, dollars, dotSvg, itemName, limitOf, percent, pillSvg, savedShare, sizeOf, tokens, unusedServers, words } from './text'
 import { HELP, checkRelease, installRelease } from './update'
 
@@ -84,7 +84,7 @@ async function clean($: EngineInterface, age: number) {
   return left
 }
 
-// Ponytail gives its own writing rules: two sets at once would be mixed instructions.
+// Ponytail gives its own rules for code and replies: Thrift then adds only its tool habits, which Ponytail lacks.
 async function seePonytail($: EngineInterface) {
   const isLoaded = (await $.command.list()).some(c => c.plugin === 'ponytail' || c.name.startsWith('ponytail'))
   const level = isLoaded ? await $.fs.read(`${await home($)}/.claude/.ponytail-active`).catch(() => 'off') : 'off'
@@ -92,7 +92,7 @@ async function seePonytail($: EngineInterface) {
   await setFacts($, f => ({ ...f, ponytail }))
 }
 
-const rulesFor = (p: Prefs, f: Facts) => (f.ponytail ? '' : RULES[p.level])
+const rulesFor = (p: Prefs, f: Facts) => (f.ponytail && RULES[p.level] ? WITH_PONYTAIL : RULES[p.level])
 
 /** Counts a server once per chat, as loaded or as used. */
 async function countUse($: EngineInterface, kind: 'loaded' | 'used', servers: ReadonlyMap<string, number>) {
@@ -198,6 +198,8 @@ async function askForNotes($: EngineInterface) {
 export const register: Register = on => {
   // The command behind each running call, so a file Claude asked to read is left whole.
   const commands = new Map<string, string>()
+  // Fingerprints of the command outputs each chat (or helper) already has. Emptied by a compaction.
+  const outputs = new Map<string, Set<string>>()
 
   on('session.start', async ($, e, next) => {
     await $.command.register({
@@ -265,13 +267,32 @@ export const register: Register = on => {
       const command = commands.get(id) ?? ''
       commands.delete(id)
       const parts = typeof block.content === 'string' ? [{ type: 'text', text: block.content }] : (block.content ?? [])
-      const text = parts.map(p => (p.type === 'text' ? (p.text ?? '') : '')).join('\n')
+      const raw = parts.map(p => (p.type === 'text' ? (p.text ?? '') : '')).join('\n')
+      const isCommand = isCommandOutput(tool, command) && parts.every(p => p.type === 'text')
+      const text = isCommand ? tidy(raw) : raw
+      const rest = parts.filter(p => p.type !== 'text')
+      const swap = (shown: string) => {
+        removed += toTokens(raw.length - shown.length)
+        cuts += 1
+        content.push({ ...one, content: [{ type: 'text', text: shown }, ...rest] })
+      }
+      if (isCommand && !block.is_error && text.length >= REPEAT) {
+        const seenHere = outputs.get(e.agentId ?? '') ?? new Set<string>()
+        outputs.set(e.agentId ?? '', seenHere)
+        const print = fingerprint(text)
+        if (seenHere.has(print)) {
+          swap(SAME)
+          continue
+        }
+        seenHere.add(print)
+      }
       const mayShorten = limit > 0 && canShorten(tool, command, text, block.is_error)
       const after = block.is_error ? 12 : 1
       const own = mayShorten ? savedByClaude(text, await projects($)) : undefined
       const short = !mayShorten ? undefined : own ? shorten(await $.fs.read(own), PREVIEW, after) : shorten(text, limit, after)
       if (short === undefined) {
-        content.push(one)
+        if (raw.length - text.length >= 40) swap(text)
+        else content.push(one)
         continue
       }
       const path = own ?? `${await outputDir($)}/thrift-${id.replace(/[^\w-]/g, '_')}.txt`
@@ -279,11 +300,7 @@ export const register: Register = on => {
         await $.fs.write(path, text)
         written += 1
       }
-      const shown = note(path) + short
-      removed += toTokens(text.length - shown.length)
-      cuts += 1
-      const rest = parts.filter(p => p.type !== 'text')
-      content.push({ ...one, content: [{ type: 'text', text: shown }, ...rest] })
+      swap(note(path) + short)
     }
     if (cuts === 0) return next(e)
     const result = await next({ ...e, message: { ...e.message, content } })
@@ -296,6 +313,7 @@ export const register: Register = on => {
 
   // A compaction replaces the shortened texts, so they stop saving, and the rules, so they are sent again.
   on('session.append', { door: 'compaction' }, async ($, e, next) => {
+    outputs.delete(e.agentId ?? '')
     if (e.agentId === undefined) {
       await update($, saving, s => ({ ...s, perStep: 0 }), { lasts: 'transcript' })
       await setFacts($, f => ({ ...f, told: '' }))

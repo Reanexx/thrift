@@ -28,7 +28,7 @@ const EN = {
   savingOff: 'Saving is off',
   cold: 'You were away for a while, so your next message costs more: Claude reads this much again at full price:',
   coldEnd: 'For a new task, a new chat is cheaper.',
-  ponytail: 'Ponytail is on too. Mixed instructions can confuse Claude, so Thrift leaves out its own writing rules.',
+  ponytail: 'Ponytail is on too. Thrift adds only its tool habits and leaves the rules for code and replies to Ponytail.',
   notes: 'Write notes for a new chat',
   notesAsk:
     'Write short handoff notes so a new chat can continue this work. Include the goal, what is done and checked, what is left, decisions I made, and the key files with their full paths. At most 250 words. Reply with the notes only, and do not use any tools.',
@@ -116,7 +116,7 @@ const TR: typeof EN = {
   savingOff: 'Tasarruf kapalı',
   cold: 'Bir süre ara verdin, bu yüzden sonraki mesajın daha pahalı. Claude tam fiyattan yeniden okuyacak:',
   coldEnd: 'Yeni bir iş için yeni sohbet daha ucuz.',
-  ponytail: 'Ponytail de açık. Karışık talimatlar Claude’un kafasını karıştırabilir, bu yüzden Thrift kendi yazım kurallarını eklemiyor.',
+  ponytail: 'Ponytail de açık. Thrift yalnızca araç alışkanlıklarını ekliyor; kod ve yanıt kurallarını Ponytail’e bırakıyor.',
   notes: 'Yeni sohbet için not yazdır',
   notesAsk:
     'Yeni bir sohbetin bu işe devam edebilmesi için kısa devir notları yaz. Hedefi, yapılıp kontrol edilenleri, kalanları, verdiğim kararları ve önemli dosyaları tam yollarıyla yaz. En fazla 250 kelime. Sadece notları yaz ve hiçbir araç kullanma.',
