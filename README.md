@@ -12,9 +12,11 @@ In a small pilot benchmark it cost 6 to 25% less than the Ponytail plugin on fiv
 
 Thrift is an unofficial community plugin. It is not made or endorsed by Anthropic.
 
-![The Thrift panel](assets/panel.svg)
+![The Thrift panel](assets/panel-real.png)
 
-*A drawing of the panel with example numbers, not a screenshot or a result.*
+*A real screenshot of the panel (Max level, with Ponytail on). The one-row version, after Minimize:*
+
+![The minimized Thrift panel](assets/panel-compact.png)
 
 [Install](#install) · [Levels](#levels) · [Update](#update) · [Your data](#your-data) · [Benchmark](#benchmark) · [Known limits](#known-limits)
 
